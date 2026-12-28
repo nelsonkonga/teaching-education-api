@@ -111,6 +111,15 @@ class PlateformeIntegrationTest {
                 }
 
                 @Override
+                public Mono<String> livrerParAdresse(String recipientAddress, ModeleNotification modele,
+                        String titre, String corps, Map<String, String> variables) {
+                    if (titre != null && titre.contains("ECHEC")) {
+                        return Mono.error(new RuntimeException("kernel down"));
+                    }
+                    return Mono.just("deliv-addr-test");
+                }
+
+                @Override
                 public Mono<TicketTempsReel> ticketTempsReel(KernelAppel appel, UUID institutionId) {
                     return Mono.just(new TicketTempsReel("wss://kernel.test/realtime/" + institutionId,
                             Instant.now().plusSeconds(60)));

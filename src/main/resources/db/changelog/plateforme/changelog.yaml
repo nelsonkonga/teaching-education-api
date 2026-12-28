@@ -169,3 +169,37 @@ databaseChangeLog:
             columns:
               - column: { name: institution_id }
               - column: { name: demande_le, descending: true }
+  - changeSet:
+      id: plateforme-011-envoi-invitation
+      author: M9
+      comment: "CU08 — comptes campus par invitation : table de persistance des tentatives d'envoi d'e-mail vers recipientAddress."
+      changes:
+        - createTable:
+            tableName: plateforme_envoi_invitation
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: recipient_address, type: varchar(254), constraints: { nullable: false } }
+              - column: { name: institution_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: administrateur_id, type: varchar(64), constraints: { nullable: false } }
+              - column: { name: titre, type: varchar(180), constraints: { nullable: false } }
+              - column: { name: corps, type: varchar(4000), constraints: { nullable: false } }
+              - column: { name: variables_json, type: varchar(2000), constraints: { nullable: false }, defaultValue: '{}' }
+              - column: { name: kernel_delivery_id, type: varchar(128) }
+              - column: { name: etat, type: varchar(20), constraints: { nullable: false } }
+              - column: { name: tentatives, type: int, constraints: { nullable: false } }
+              - column: { name: prochaine_tentative, type: timestamp with time zone }
+              - column: { name: erreur, type: varchar(500) }
+              - column: { name: cree_le, type: timestamp with time zone, constraints: { nullable: false } }
+        - createIndex:
+            tableName: plateforme_envoi_invitation
+            indexName: ix_plateforme_invitation_institution_etat
+            columns:
+              - column: { name: institution_id }
+              - column: { name: etat }
+              - column: { name: cree_le, descending: true }
+        - createIndex:
+            tableName: plateforme_envoi_invitation
+            indexName: ix_plateforme_invitation_relance
+            columns:
+              - column: { name: etat }
+              - column: { name: prochaine_tentative }

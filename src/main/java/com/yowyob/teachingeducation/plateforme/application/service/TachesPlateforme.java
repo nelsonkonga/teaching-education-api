@@ -1,5 +1,6 @@
 package com.yowyob.teachingeducation.plateforme.application.service;
 
+import com.yowyob.teachingeducation.plateforme.application.port.in.EnvoyerInvitationEmailUseCase;
 import com.yowyob.teachingeducation.plateforme.application.port.in.GererAccesSupportUseCase;
 import com.yowyob.teachingeducation.plateforme.application.port.in.NotifierUseCase;
 import org.slf4j.Logger;
@@ -16,10 +17,13 @@ class TachesPlateforme {
 
     private final NotifierUseCase notifications;
     private final GererAccesSupportUseCase support;
+    private final EnvoyerInvitationEmailUseCase invitations;
 
-    TachesPlateforme(NotifierUseCase notifications, GererAccesSupportUseCase support) {
+    TachesPlateforme(NotifierUseCase notifications, GererAccesSupportUseCase support,
+            EnvoyerInvitationEmailUseCase invitations) {
         this.notifications = notifications;
         this.support = support;
+        this.invitations = invitations;
     }
 
     @Scheduled(fixedDelayString = "PT30S", initialDelayString = "PT45S")
@@ -32,6 +36,21 @@ class TachesPlateforme {
                 })
                 .onErrorResume(e -> {
                     JOURNAL.warn("Relance des notifications : {}", e.toString());
+                    return reactor.core.publisher.Mono.empty();
+                })
+                .block();
+    }
+
+    @Scheduled(fixedDelayString = "PT30S", initialDelayString = "PT60S")
+    void relancerInvitations() {
+        invitations.relancerInvitationsEnAttente()
+                .doOnNext(n -> {
+                    if (n > 0) {
+                        JOURNAL.info("{} invitation(s) e-mail relancée(s).", n);
+                    }
+                })
+                .onErrorResume(e -> {
+                    JOURNAL.warn("Relance des invitations e-mail : {}", e.toString());
                     return reactor.core.publisher.Mono.empty();
                 })
                 .block();

@@ -28,6 +28,61 @@ renvoie pas le propriétaire, le rattachement **accepte** le fichier sans contr�
 Si `organizationId` et l'organisation Kernel de la session sont tous deux connus, ils doivent
 coïncider.
 
+## Invitations e-mail — `EnvoyerInvitationEmailUseCase` (CU08)
+
+Port M9 destiné à M3 (Arron) pour l'envoi d'e-mails d'invitation à des personnes **sans compte
+Yowyob** (comptes campus par invitation, CU08).
+
+### Contrat pour M3
+
+```java
+// Injection dans le service M3 :
+@Autowired EnvoyerInvitationEmailUseCase invitations;
+
+// Envoi initial (ou renvoi) d'une invitation :
+invitations.envoyerInvitationEmail(new EnvoyerInvitationEmailCommande(
+    "jean.dupont@exemple.com",   // recipientAddress
+    institutionId,               // UUID de l'institution
+    adminId,                     // ID Yowyob de l'administrateur qui invite
+    "Invitation à rejoindre le campus",
+    "",                          // corps texte (peut être vide, le template Kernel s'en charge)
+    Map.of("lienInvitation", lienSigne,
+           "nomInstitution", "ISL",
+           "roleCible", "ETUDIANT")
+)).subscribe();
+```
+
+**Ne jamais inclure de jeton brut dans `corps`**. Passez-le dans `variables` pour que le moteur de
+template Kernel l'insère côté rendu ; il n'est alors pas journalisé.
+
+### Comportement de retry (exception 2a CU08)
+
+| État          | Signification |
+|---------------|---------------|
+| `EN_ATTENTE`  | Premier essai ou tentative suivante planifiée (backoff exponentiel, 30 s × 2^n) |
+| `ENVOYEE`     | Kernel a accepté la livraison (`kernelDeliveryId` renseigné) |
+| `ECHEC`       | 5 tentatives infructueuses — l'administrateur a reçu une notification in-app |
+
+Le planificateur M9 (`TachesPlateforme`) relance les envois `EN_ATTENTE` toutes les 30 secondes.
+
+### Payload Kernel — `POST /api/notifications/deliveries`
+
+```json
+{
+  "recipientAddress": "jean.dupont@exemple.com",
+  "channel": "EMAIL",
+  "templateCode": "INVITATION_MEMBRE",
+  "subject": "Invitation à rejoindre le campus",
+  "body": "Invitation à rejoindre le campus",
+  "variables": { "lienInvitation": "https://…", "nomInstitution": "ISL" }
+}
+```
+
+`recipientAddress` remplace `recipientUserId` lorsque le destinataire n'a pas de compte.
+Vérifié contre la spec openAPI Kernel v3 (`/api/notifications/deliveries`).
+
+---
+
 ## Notifications — `NotifierUseCase`
 
 Modèles par module (à compléter avec eux) :
