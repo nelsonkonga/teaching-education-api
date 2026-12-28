@@ -81,7 +81,7 @@ responsable.
 | K17 | Téléversement présigné, type et taille contrôlés (RF-STO-01) | M9 | `POST /api/files` | Oui | Parcours | — |
 | K17b | Téléversement **avec reprise** (expérience réseau O7) | M9, M10 | non documenté | **Non** (à vérifier) | — | Découpage en morceaux côté client, assemblage côté API |
 | K18 | Métadonnées réelles avant rattachement (type, taille, propriétaire) | M9 | `GET /api/files/{fileId}/metadata` | Oui | Code, Sonde | — |
-| K19 | Liens signés de 15 min au plus (RNF-07) | M9, M8 | `GET /api/files/{fileId}/signed-url` | Oui (aucun paramètre de durée : le Kernel fixe la sienne) | Code, Sonde | Durée plafonnée chez nous à 15 min |
+| K19 | Liens signés de 15 min au plus (RNF-07) | M9, M8 | `GET /api/files/{fileId}/signed-url` | **Partiel** : le Kernel fixe seul la durée ; aucun paramètre ni plafond n'est appliqué côté API. RNF-07 (15 min max) reste à confirmer auprès de Yowyob | Code, Sonde | — (durée Kernel, non plafonnée chez nous) |
 | K20 | Fichiers publics (aperçus, avatars) | M6 | `GET /api/public/files/{tenantId}/{fileId}` | Oui | Parcours | — |
 | K21 | Lecture vidéo à qualité adaptative (expérience O7) | M8, M10 | `GET /api/files/{fileId}/content` ; découpage HLS non documenté | **Partiel** | Parcours | Plusieurs qualités préparées, requêtes `Range` |
 
@@ -93,7 +93,7 @@ responsable.
 | K23 | Envoi par e-mail : fournisseur configuré | M9 | `GET/POST /api/notifications/providers` | Oui (configuration à faire) | Sonde | — |
 | K24 | Envoi e-mail et in-app (RF-NOT-01) | M9 | `POST /api/notifications/deliveries` | Oui | Code, Sonde | Copie locale + nouvel essai (déjà en place) |
 | K25 | Boîte de réception in-app, lu / non lu | M9 | `GET /api/notifications/inbox`, `POST /inbox/{deliveryId}/read` | Oui | Parcours | Boîte tenue chez nous (déjà en place) |
-| K26 | Temps réel, un canal par institution (RNF-11) | M9 | `POST /api/realtime/tickets` | **Partiel** : cloisonnement par institution et reprise par curseur (O7) à vérifier | Code, Parcours | Rafraîchissement périodique de la boîte |
+| K26 | Temps réel, un canal par institution (RNF-11) | M9 | `POST /api/realtime/tickets` | **Partiel** : le canal est l'`organisationKernelId` de l'institution (M3) ; le Kernel doit refuser le canal d'une autre organisation. Reprise par curseur (O7) à vérifier | Code, Parcours | Rafraîchissement périodique de la boîte |
 | K26b | Préférences de notification | M9 | `/api/notifications/preferences`, `/preferences/me` | Oui | Parcours | Tenues chez nous (déjà en place) |
 
 ### PAYMENT — paiements, portefeuilles, versements
@@ -138,8 +138,10 @@ responsable.
 4. **Droits à demander** : `KYC`, `ORGANIZATION`, `NOTIFICATION` pour la ClientApplication
    `teaching-education-api`.
 5. **Temps réel (K26)** : cloisonnement d'un canal par organisation, et reprise après coupure.
-6. **Fichiers (K17b, K19, K21)** : téléversement avec reprise, nom exact du paramètre de durée du lien
-   signé, lecture partielle (`Range`) des vidéos.
+   À vérifier : le Kernel refuse un ticket pour le canal d'une autre organisation.
+6. **Fichiers (K17b, K19, K21)** : téléversement avec reprise, **durée réelle des liens signés**
+   (le Kernel la fixe seul ; RNF-07 demande 15 min au plus — à confirmer auprès de Yowyob),
+   lecture partielle (`Range`) des vidéos.
 7. **Suppression d'un compte (K05c)** : comment supprimer, ou au moins désactiver, le compte Kernel
    d'un utilisateur qui exerce son droit à l'effacement (RGPD) ? Faut-il le demander à l'équipe du
    Kernel au cas par cas ? Et peut-on révoquer toutes ses sessions ?
